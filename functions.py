@@ -21,8 +21,9 @@ async def send_soporte(bot: Bot, text: str):
     )
 
 # Función para Enviar mensajes a Tema SOPORTE de Errores de API
-async def report_api_error(bot, endpoint: str, error: str):
+async def report_api_error(bot, id: int, endpoint: str, error: str):
     await send_soporte(bot,
+        f"ID SUGO: {id}\n"
         f"📌 Endpoint: {endpoint}\n"
         f"💬 Detalle: {error}"
     )
@@ -97,6 +98,27 @@ COUNTRY_CHOICES = [
     ('uru', '🇺🇾 - Uruguay'),
 ]
 
+COUNTRY_CODES = {
+    "col": "+57",
+    "ven": "+58",
+    "arg": "+54",
+    "bol": "+591",
+    "chl": "+56",
+    "crc": "+506",
+    "dom": "+1",
+    "ecu": "+593",
+    "slv": "+503",
+    "gtm": "+502",
+    "hnd": "+504",
+    "mex": "+52",
+    "nic": "+505",
+    "pan": "+507",
+    "par": "+595",
+    "per": "+51",
+    "pry": "+1",
+    "uru": "+598",
+}
+
 def obtener_codigo_pais(texto_pais: str):
     for code, label in COUNTRY_CHOICES:
         if texto_pais.strip() == label:
@@ -125,6 +147,14 @@ def botones_si_no():
     kb.adjust(2)
     return kb.as_markup(resize_keyboard=True)
 
+# Botones de Codigo de invitacion
+def botones_cod_invitacion():
+    kb = ReplyKeyboardBuilder()
+    kb.button(text="Sí, ya lo envié")
+    kb.button(text="No, no me deja enviar el código")
+    kb.adjust(2)
+    return kb.as_markup(resize_keyboard=True)
+
 # Botones de envio de de solicitud
 def botones_envio_soli_si_no():
     kb = ReplyKeyboardBuilder()
@@ -136,8 +166,9 @@ def botones_envio_soli_si_no():
 # Botones de antigua o nueva
 def botones_nueva_antigua():
     kb = ReplyKeyboardBuilder()
-    kb.button(text="Soy nueva en SUGO")
-    kb.button(text="Ya tengo cuenta en SUGO")
+    kb.button(text="🆕 Soy nueva en SUGO")
+    kb.button(text="✅ Ya tengo cuenta pero falta ingresar a su agencia")
+    kb.button(text="🏢 Ya estoy dentro de la agencia")
     kb.adjust(2)
     return kb.as_markup(resize_keyboard=True)
 

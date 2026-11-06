@@ -11,7 +11,7 @@ from utils.api import *
 
 start_router = Router()
 
-#############-------------- INICIOS DEL BOT --------------#############
+#############-------------- INICIOS DEL BOT --------------✅#############
 @start_router.message(F.text == "/start")
 async def start(message: Message, state: FSMContext):
     # print("Inicio el /start
@@ -19,11 +19,10 @@ async def start(message: Message, state: FSMContext):
     datos = await state.get_data()
     streamer = await get_streamer(message.bot, telegram_id)
     app_datos = None
-    if streamer:
-        # print("La streamer ya Existe")
-        app_datos = await state.update_data(streamer=streamer.get("id"), app_name="Sugo")        
+    if streamer.get("id"):
+        app_datos = await state.update_data(streamer=streamer.get("id"), app_name="Sugo")  
         try:
-            validador_estado = await get_streamer_app_check(app_datos)        
+            validador_estado = await get_streamer_app_check(message.bot, app_datos)        
         except ValueError as e:
             await send_soporte(
                 message.bot,
@@ -48,22 +47,24 @@ async def start(message: Message, state: FSMContext):
         # print("Es nueva")
         await message.answer(
             "🩵 Bienvenida a *The Crazy Agency*.\n\n"
-            "Soy Susi y te acompañaré y guiaré para trabajar de forma segura, profesional y con resultados reales.\n"
-            "Aquí aprenderás todo sobre la app *SUGO*: cómo funciona, cómo generar ingresos, cómo mejorar tu rendimiento y cómo aprovechar cada herramienta de la plataforma.\n\n"
-            "Antes de comenzar, necesito saber algo importante:\n"
-            "👉 ¿Cuál es tu nombre?"
+            "Soy Susi y seré tu asistente durante tu proceso en SUGO.\n\n"
+            "🔐 Para gestionar tu registro dentro de la agencia necesitaremos algunos datos básicos como nombre, país, teléfono y los identificadores de tus cuentas. Esta información se utiliza exclusivamente para validaciones, soporte, gestión de bonos, seguimiento interno y asociación de cuentas.\n\n"
+            "No compartimos tus datos con terceros ajenos a The Crazy Agency.\n\n"
+            "📄 Consulta nuestra política de privacidad:\n"
+            "https://thecrazyagency.com/politicas-de-privacidad-bot/\n\n"
+            "Al continuar aceptas el tratamiento de los datos necesarios para tu registro.\n\n"
+            "👉 ¿Cuál es tu nombre y apellido real?"
         )
         await state.set_state(RegistroStates.nombre)
     
     # Si Existe → Validar pasos 
-    else:        
-        await state.clear() 
+    else:
         app_datos = await state.update_data()
         paso, arreglo = status_process(streamer, validador_estado)
         # print("Paso:", paso, arreglo)
         await state.update_data(arreglo)
         datos = await state.get_data()
-        
+                
         # Si Existe → Ya Registró Nombre → Pero es menor de Edad   
         if paso==0:    # Si Existe → Validar si ya es Mayor de Edad
             await message.answer(
@@ -107,25 +108,18 @@ async def start(message: Message, state: FSMContext):
             )
             await state.set_state(RegistroStates.requisitos)
         
-        # Si Existe → Ya Registró Nombre, Edad, Pais y Requisitos → Validar Número de Teléfono  
+        # Si Existe → Ya Registró Nombre, Edad, Pais y Requisitos → Validar Número de Telegram  
         elif paso==4:
             await message.answer(
                 f"Hola señorita {datos["nombre"]} 🩵Soy Susi, que bueno verte de nuevo por acá, espero estés bien.\n\n"
-                "👉 Para finalizar tu registro, dime tu número de Teléfono.\n"
+                "👉 Para finalizar tu registro, dime tu número de Telegram.\n"
                 "Solo 10 dígitos, sin el código de tu país.",
                 reply_markup=ReplyKeyboardRemove()
             )
             await state.set_state(RegistroStates.telefono)  
         
-        # Si Existe → Ya Registró Nombre, Edad, Pais, Requisitos y Número de Teléfono → Validar Creacion de Cuenta
-        elif paso==5:
-            await send_sugo(
-                message.bot,
-                f"⚠️ Notificación SUGO Bot\n\n"
-                f"👤 @{message.from_user.username}\n"
-                f"🆔 Telegram ID: {telegram_id}\n"
-                f"💬 La chica {datos["full_name"]} empezó el registro nuevamente para trabajar en SUGO."
-            )
+        # Si Existe → Ya Registró Nombre, Edad, Pais, Requisitos y Número de Telegram → Validar Creacion de Cuenta
+        elif paso==5:  
             await message.answer(
                 f"🩵 Hola {datos["nombre"]}, bienvenida nuevamente.\n",
                 reply_markup=ReplyKeyboardRemove()
@@ -138,7 +132,7 @@ async def start(message: Message, state: FSMContext):
             )            
             await state.set_state(RegistroStates.nueva_o_antigua)
             
-        # Si Existe → Ya Registró Nombre, Edad, Pais, Requisitos, Número de Teléfono y Creacion de Cuenta → Validar Solicitud envio de agencia
+        # Si Existe → Ya Registró Nombre, Edad, Pais, Requisitos, Número de Telegram y Creacion de Cuenta → Validar Solicitud envio de agencia
         elif paso==6:
             await message.answer(
                 f"🩵 Hola {datos["nombre"]}, bienvenida nuevamente.\n"            
@@ -166,7 +160,7 @@ async def start(message: Message, state: FSMContext):
             )
             await state.set_state(RegistroStates.envia_solicitud)
         
-        # Si Existe → Ya Registró Nombre, Edad, Pais, Requisitos, Número de Teléfono, Creacion de Cuenta, Envio ID → Validar aceptacion Lider y Sugo
+        # Si Existe → Ya Registró Nombre, Edad, Pais, Requisitos, Número de Telegram, Creacion de Cuenta, Envio ID → Validar aceptacion Lider y Sugo
         elif paso==7:
             # Mensaje para la chica
             await message.answer(
@@ -193,7 +187,7 @@ async def start(message: Message, state: FSMContext):
             )
             await state.set_state(MenuStates.menu_principal)
         
-        # Si Existe → Ya Registró Nombre, Edad, Pais, Requisitos, Número de Teléfono, Creacion de Cuenta, Envio ID, entro en la agencia → Menu principal
+        # Si Existe → Ya Registró Nombre, Edad, Pais, Requisitos, Número de Telegram, Creacion de Cuenta, Envio ID, entro en la agencia → Menu principal
         elif paso==8:
             # Mensaje para la chica
             await message.answer(
@@ -262,7 +256,7 @@ async def reiniciar_conversacion(message: Message, state: FSMContext):
     await message.answer(
         "💎 Hola señorita, bienvenida nuevamente 🩵\n"
         "Vamos a comenzar de nuevo.\n\n"
-        "👉 ¿Cuál es tu nombre?"
+        "👉 ¿Cuál es tu nombre y apellido real?"
     )
     await state.set_state(RegistroStates.nombre)"""
 
@@ -288,7 +282,7 @@ async def aceptar_lider_sugo(message: Message):
         streamer = await get_streamer(message.bot, telegram_id)
         nombre = streamer.get("full_name") 
         # print("streamer", streamer)
-        validador_estado = await get_streamer_app_check({"streamer":streamer.get("id"), "app_name":"Sugo"})   
+        validador_estado = await get_streamer_app_check(message.bot, {"streamer":streamer.get("id"), "app_name":"Sugo"})   
         # print("validador_estado", validador_estado)
         app_user_id = validador_estado.get("app_user_id") 
         # print("app_user_id", app_user_id) 
@@ -300,7 +294,7 @@ async def aceptar_lider_sugo(message: Message):
                 "Proceso completado."
             )
         elif validador_estado.get("message")=="Asociada y en espera de aprobacion de agencia" and validador_estado.get("accepted_by_leader")==False:                  
-            respuesta = await update_streamer_app_field(app_user_id, {"app_name":"Sugo","accepted_by_leader":True})
+            respuesta = await update_streamer_app_field(message.bot, app_user_id, {"app_name":"Sugo","accepted_by_leader":True})
             # print("respuesta error", respuesta.get("error"))
             # Avisar a la chica
             await message.bot.send_message(
@@ -353,7 +347,7 @@ async def aceptar_sugo(message: Message):
         streamer = await get_streamer(message.bot, telegram_id)
         nombre = streamer.get("full_name") 
         # print("streamer", streamer)
-        validador_estado = await get_streamer_app_check({"streamer":streamer.get("id"), "app_name":"Sugo"})   
+        validador_estado = await get_streamer_app_check(message.bot, {"streamer":streamer.get("id"), "app_name":"Sugo"})   
         # print("validador_estado", validador_estado)
         app_user_id = validador_estado.get("app_user_id") 
         # print("app_user_id", app_user_id) 
@@ -365,7 +359,7 @@ async def aceptar_sugo(message: Message):
             )
 
         elif validador_estado.get("message")=="Asociada y en espera de aprobacion de agencia" and validador_estado.get("accepted_by_sugo")==False and validador_estado.get("inside_agency")==False:                  
-            respuesta = await update_streamer_app_field(app_user_id, {"app_name":"Sugo","accepted_by_sugo":True,"inside_agency":True})
+            respuesta = await update_streamer_app_field(message.bot, app_user_id, {"app_name":"Sugo","accepted_by_sugo":True,"inside_agency":True})
             # print("respuesta error", respuesta.get("error"))
             # Avisar a la chica
             await message.bot.send_message(
