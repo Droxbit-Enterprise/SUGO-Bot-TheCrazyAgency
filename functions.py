@@ -3,6 +3,10 @@ from aiogram import Bot, Dispatcher
 from aiogram.types import Message
 from aiogram.utils.keyboard import ReplyKeyboardBuilder
 from config import *
+import time
+
+TIMEOUT_MINUTOS = 15
+
 
 # Función para enviar mensaje a Tema SUGO 
 async def send_sugo(bot: Bot, text: str):
@@ -63,13 +67,13 @@ def status_process(datos, validador):
     elif datos["full_name"] and datos["is_adult"]==True and datos["country"] and datos["accepts_requirements"]==True and datos["phone"] and validador.get("message") == 'Asociada y en espera de aprobacion de agencia': 
         arreglo = {
             "streamer":datos["id"], "full_name":texto, "nombre":nombre, "is_adult":True, "country":datos["country"], "accepts_requirements":datos["accepts_requirements"], "phone":datos["phone"],
-            "status":validador["message"], "app_user_id":validador["app_user_id"],"request_agency_sent":validador["request_agency_sent"], "accepted_by_leader":validador["accepted_by_leader"], "accepted_by_sugo":validador["accepted_by_sugo"], "inside_agency":validador["inside_agency"]
+            "status":validador["message"], "app_user_id":validador["app_user_id"],"request_agency_sent":validador["request_agency_sent"], "accepted_by_leader":validador["accepted_by_leader"], "accepted_by_sugo":validador["accepted_by_sugo"], "inside_agency":validador["inside_agency"], "status_app":datos["status_app"]
         }
         estado = 7
     elif datos["full_name"] and datos["is_adult"]==True and datos["country"] and datos["accepts_requirements"]==True and datos["phone"] and validador.get("message") == 'Asociada y en Agencia': 
         arreglo = {
             "streamer":datos["id"], "full_name":texto, "nombre":nombre, "is_adult":True, "country":datos["country"], "accepts_requirements":datos["accepts_requirements"], "phone":datos["phone"],
-            "status":validador["message"], "app_user_id":validador["app_user_id"],"request_agency_sent":validador["request_agency_sent"], "accepted_by_leader":validador["accepted_by_leader"], "accepted_by_sugo":validador["accepted_by_sugo"], "inside_agency":validador["inside_agency"]
+            "status":validador["message"], "app_user_id":validador["app_user_id"],"request_agency_sent":validador["request_agency_sent"], "accepted_by_leader":validador["accepted_by_leader"], "accepted_by_sugo":validador["accepted_by_sugo"], "inside_agency":validador["inside_agency"], "status_app":datos["status_app"]
         }
         estado = 8
         
@@ -84,6 +88,7 @@ COUNTRY_CHOICES = [
     ('bol', '🇧🇴 - Bolivia'),
     ('chl', '🇨🇱 - Chile'),
     ('crc', '🇨🇷 - Costa Rica'),
+    ('cub', '🇨🇺 - Cuba'),
     ('dom', '🇩🇴 - República Dominicana'),
     ('ecu', '🇪🇨 - Ecuador'),
     ('slv', '🇸🇻 - El Salvador'),

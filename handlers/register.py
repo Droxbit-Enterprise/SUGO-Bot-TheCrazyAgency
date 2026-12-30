@@ -2,7 +2,7 @@ from aiogram import Router, F
 from aiogram.types import Message, FSInputFile, InputMediaPhoto
 from aiogram.fsm.context import FSMContext
 from aiogram.types import ReplyKeyboardRemove
-from states import RegistroStates, MenuStates
+from states import RegistroStates, MenuStates, CapaciteStates
 from handlers.menu import menu_principal
 from functions import *
 from config import *
@@ -235,12 +235,11 @@ async def registrar_telefono(message: Message, state: FSMContext):
         return        
     try:
         telegram_id = message.from_user.id 
-        respuesta = await update_streamer_fields(message.bot, telegram_id, {"phone": numero, "status": "register"})
+        respuesta = await update_streamer_fields(message.bot, telegram_id, {"phone": numero})
         # print("\nREGISTRO Número:", respuesta)
         if respuesta.get("message") == 'Actualización exitosa': 
             await state.update_data(phone=numero, status="register")    
             data = await state.get_data() 
-            print(data)       
             await asyncio.sleep(0.2)
             await message.answer(
                 "Perfecto señorita antes de continuar quiero saber si 🩵 "
@@ -468,18 +467,27 @@ async def registrar_id_antigua(message: Message, state: FSMContext):
         datos = await state.get_data()
         respuesta = await register_streamer_app(message.bot, datos)
         if respuesta.get("message")=="App Asociada Correctamente":            
-            # print("\nREGISTRO ID APP:", respuesta)            
-            telegram_id = message.from_user.id 
-            respuesta1 = await update_streamer_fields(message.bot, telegram_id, {"status": "accept_app"})
-            if respuesta1.get("message") == 'Actualización exitosa': 
-                await message.answer(
-                    "Perfecto señorita 🩵\n"
-                    "Tu cuenta SUGO fue vinculada correctamente.\n"
-                    "Ya puedes usar el menú principal 💎."
-                    "¿Qué deseas hacer hoy?",
-                    reply_markup=menu_principal()
-                )
-                await state.set_state(MenuStates.menu_principal)
+            # print("\nREGISTRO ID APP:", respuesta)
+            # await message.answer(
+            #     "Perfecto señorita 🩵\n"
+            #     "Tu cuenta SUGO fue vinculada correctamente.\n"
+            #     "Ya puedes usar el menú principal 💎."
+            #     "¿Qué deseas hacer hoy?",
+            #     reply_markup=menu_principal()
+            # )
+            # await state.set_state(MenuStates.menu_principal)
+            await message.answer(
+                "Perfecto señorita 🩵\n"
+                "Tu cuenta SUGO fue vinculada correctamente."
+            )
+            await asyncio.sleep(0.2)
+            await message.answer(
+                "🎓 Mientras podemos comenzar la capacitación inicial de SUGO.\n\n"
+                "En ella aprenderás cómo funciona la aplicación y cómo empezar correctamente.\n\n"
+                "👉 ¿Deseas comenzar ahora?",
+                reply_markup=botones_si_no()
+            )
+            await state.set_state(CapaciteStates.capacitacion_inicio)
         else:
             await send_soporte(
                 message.bot,
@@ -515,38 +523,36 @@ async def recibir_id_app(message: Message, state: FSMContext):
         return
     try:
         datos = await state.get_data()
-        await state.update_data(app_user_id=app_user_id, status="send_id", app_name="Sugo", )
+        await state.update_data(app_user_id=app_user_id, request_agency_sent=False, accepted_by_leader=False,
+            accepted_by_sugo=False, inside_agency=False, status="send_id", app_name="Sugo", )
         datos = await state.get_data()
         respuesta = await register_streamer_app(message.bot, datos)
         if respuesta.get("message")=="App Asociada Correctamente":
-            # print("\nREGISTRO ID APP:", respuesta)            
-            telegram_id = message.from_user.id 
-            respuesta1 = await update_streamer_fields(message.bot, telegram_id, {"status": "send_id"})
-            if respuesta1.get("message") == 'Actualización exitosa': 
-                await asyncio.sleep(0.2)
-                await message.answer(
-                    "Vamos avanzando señorita 🩵\n"
-                    "Sigamos con el registro para ingresar a nuestra agencia.\n\n"
-                )   
-                media = [
-                    InputMediaPhoto(
-                        media=FSInputFile(IMG_URL+"enviar-soli-paso1.jpg"), 
-                        caption="Sigue al pie de la letra los Siguientes Pasos"
-                    ),
-                    InputMediaPhoto(
-                        media=FSInputFile(IMG_URL+"enviar-soli-paso2.jpg")
-                    ),
-                    InputMediaPhoto(
-                        media=FSInputFile(IMG_URL+"enviar-soli-paso3.jpg")
-                    ),
-                ]
-                await message.bot.send_media_group(chat_id=message.chat.id, media=media)
-                await asyncio.sleep(0.2)
-                await message.answer(
-                    "Me confirmas cuando hayas enviado la solicitud para notificarle a nuestro Líder y te pueda aceptar en nuestra agencia 🩵",
-                    reply_markup=botones_envio_soli_si_no()
-                )
-                await state.set_state(RegistroStates.envia_solicitud)
+            # print("\nREGISTRO ID APP:", respuesta)   
+            await asyncio.sleep(0.2)
+            await message.answer(
+                "Vamos avanzando señorita 🩵\n"
+                "Sigamos con el registro para ingresar a nuestra agencia.\n\n"
+            )   
+            media = [
+                InputMediaPhoto(
+                    media=FSInputFile(IMG_URL+"enviar-soli-paso1.jpg"), 
+                    caption="Sigue al pie de la letra los Siguientes Pasos"
+                ),
+                InputMediaPhoto(
+                    media=FSInputFile(IMG_URL+"enviar-soli-paso2.jpg")
+                ),
+                InputMediaPhoto(
+                    media=FSInputFile(IMG_URL+"enviar-soli-paso3.jpg")
+                ),
+            ]
+            await message.bot.send_media_group(chat_id=message.chat.id, media=media)
+            await asyncio.sleep(0.2)
+            await message.answer(
+                "Me confirmas cuando hayas enviado la solicitud para notificarle a nuestro Líder y te pueda aceptar en nuestra agencia 🩵",
+                reply_markup=botones_envio_soli_si_no()
+            )
+            await state.set_state(RegistroStates.envia_solicitud)
         else:
             await send_soporte(
                 message.bot,
@@ -589,7 +595,7 @@ async def recibir_solicitud(message: Message, state: FSMContext):
         if usuaria == "@None":
             usuaria = f"t.me/{telefono_completo}"
         try:
-            respuesta = await update_streamer_app_field(message.bot, app_user_id, {"app_name":"Sugo","request_agency_sent":True})
+            respuesta = await update_streamer_app_field(message.bot, app_user_id, {"app_name":"Sugo", "request_agency_sent":True, "status": "send_agency"})
             # print("respuesta - update_streamer_app_field", respuesta)
             # Notificar al grupo
             await send_sugo(
@@ -614,11 +620,18 @@ async def recibir_solicitud(message: Message, state: FSMContext):
             )            
             await asyncio.sleep(0.2)
             await message.answer(
-                "Mientras tanto puedes ver nuestro menu principal🩵.\n"
-                "¿Qué deseas hacer hoy?",
-                reply_markup=menu_principal()
+                "🎓 Mientras esperas tu aprobación, podemos comenzar la capacitación inicial de SUGO.\n\n"
+                "En ella aprenderás cómo funciona la aplicación y cómo empezar correctamente.\n\n"
+                "👉 ¿Deseas comenzar ahora?",
+                reply_markup=botones_si_no()
             )
-            await state.set_state(MenuStates.menu_principal)
+            await state.set_state(CapaciteStates.capacitacion_inicio)
+            # await message.answer(
+            #     "Mientras tanto puedes ver nuestro menu principal🩵.\n"
+            #     "¿Qué deseas hacer hoy?",
+            #     reply_markup=menu_principal()
+            # )
+            # await state.set_state(MenuStates.menu_principal)
         except ValueError as e:
             await send_soporte(                
                 message.bot,

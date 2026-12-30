@@ -5,6 +5,8 @@ from functions import send_soporte, report_api_error
 API_URL_STREAMER = BASE_URL+"streamer/"
 API_URL_APP = BASE_URL+"app/"
 API_URL_APP_CHECK = BASE_URL+"streamer/app/check/"
+API_URL_RETIROS_CHECK = BASE_URL+"sugo/retiro/check/"
+
 headers = {
     "Authorization": f"Token {DJANGO_TOKEN}",
     "Accept": "application/json"
@@ -209,4 +211,37 @@ async def update_streamer_app_field(bot, telegram_id: int, data: dict):
     except Exception as e:
         # print("ERROR ACTUALIZAR STREAMER-APP JSON:", e)
         await report_api_error(bot, app_id, endpoint, f"Excepción: {e}")
+        return {"error": str(e), "endpoint": endpoint}
+
+
+#############-------------- CONSULTAR DÍAS DE RETIRO --------------#############
+async def get_withdrawal_days(bot, app_name="Sugo"):
+    endpoint = f"{API_URL_RETIROS_CHECK}{app_name}/"
+    try:
+        async with session.get(endpoint,headers=headers) as resp:
+            try:
+                data = await resp.json()
+            except Exception as e:
+                await report_api_error(
+                    bot,
+                    endpoint,
+                    f"JSON inválido: {e}"
+                )
+                return {"error": str(e), "endpoint": endpoint}
+            if resp.status == 200:
+                return data
+            elif resp.status == 404:
+                return {"error": "Aplicación no encontrada"}
+            await report_api_error(
+                bot,
+                endpoint,
+                f"Status inesperado: {resp.status}"
+            )
+            return {"error": f"Status {resp.status}"}
+    except Exception as e:
+        await report_api_error(
+            bot,
+            endpoint,
+            f"Excepción: {e}"
+        )
         return {"error": str(e), "endpoint": endpoint}

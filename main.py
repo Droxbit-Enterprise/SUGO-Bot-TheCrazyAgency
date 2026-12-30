@@ -3,6 +3,7 @@ from aiogram.fsm.storage.memory import MemoryStorage
 from config import TOKEN
 from handlers.start import start_router
 from handlers.register import register_router
+from handlers.capacite import capacite_router
 from handlers.menu import menu_router
 from utils.api import init_api_session
 
@@ -10,9 +11,9 @@ async def main():
     await init_api_session()
     bot = Bot(token=TOKEN)
     dp = Dispatcher(storage=MemoryStorage())
-
     dp.include_router(start_router)
     dp.include_router(register_router)
+    dp.include_router(capacite_router)
     dp.include_router(menu_router)
     print("🔥 SUGO Bot está corriendo correctamente... 💎")
     

@@ -3,7 +3,7 @@ from aiogram.types import Message, FSInputFile, InputMediaPhoto
 from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
 from aiogram.types import ReplyKeyboardRemove
-from states import RegistroStates, MenuStates
+from states import RegistroStates, MenuStates, CapaciteStates
 from functions import *
 from config import *
 from utils.api import *
@@ -18,6 +18,8 @@ async def start(message: Message, state: FSMContext):
     telegram_id = message.from_user.id
     datos = await state.get_data()
     streamer = await get_streamer(message.bot, telegram_id)
+    # print("datos", datos)
+    # print("streamer", streamer)
     app_datos = None
     if streamer.get("id"):
         app_datos = await state.update_data(streamer=streamer.get("id"), app_name="Sugo")  
@@ -188,22 +190,41 @@ async def start(message: Message, state: FSMContext):
             await state.set_state(MenuStates.menu_principal)
         
         # Si Existe → Ya Registró Nombre, Edad, Pais, Requisitos, Número de Telegram, Creacion de Cuenta, Envio ID, entro en la agencia → Menu principal
-        elif paso==8:
-            # Mensaje para la chica
+        elif paso == 8:
+            datos = await state.get_data()
+            # Validar si ya realizó la capacitación
+            if not datos.get("status_app") == "Capacitada":
+                await message.answer(
+                    "🎓 Señorita, veo que ya haces parte de nuestra agencia 🩵\n\n"
+                    "Antes de continuar quiero ayudarte a conocer mejor la aplicación SUGO para que puedas aprovechar todas sus herramientas y comenzar con una mejor preparación.\n\n"
+                    "Durante esta capacitación aprenderás:\n\n"
+                    "✅ Configuración de perfil\n"
+                    "✅ Verificaciones\n"
+                    "✅ Etiquetas y estadísticas\n"
+                    "✅ Cómo generar ingresos\n"
+                    "✅ Métodos de retiro\n"
+                    "✅ Funciones importantes de la aplicación\n\n"
+                    "La capacitación es corta y te ayudará a evitar errores comunes dentro de la plataforma 💎.\n\n"
+                    "👉 ¿Deseas comenzar ahora?",
+                    reply_markup=botones_si_no()
+                )
+                await state.set_state(CapaciteStates.capacitacion_inicio)
+                return
+            # Ya está capacitada
             await message.answer(
-                "Hola, señorita, ¿cómo te va hoy?🩵\n"
-                "Bueno te explico algo, usted ya se encuentra registrada en nuestra agencia.\n",
+                "Hola señorita, ¿cómo te va hoy?🩵\n\n"
+                "He revisado tu información y ya completas tanto tu registro como tu capacitación dentro de nuestra agencia 💎.",
                 reply_markup=ReplyKeyboardRemove()
-            )            
+            )
             await asyncio.sleep(0.2)
             await message.answer(
-                "Mientras tanto puedes ver nuestro menu principal🩵.\n"
+                "Ya puedes acceder a todas las herramientas disponibles.\n\n"
                 "¿Qué deseas hacer hoy?",
                 reply_markup=menu_principal()
             )
             await state.set_state(MenuStates.menu_principal)
             
-#############-------------- REINICIO DEL CHAT --------------############# No Terminado
+#############-------------- REINICIO DEL CHAT --------------#############
 # Se ejecuta si la chica dice que es menor de edad y vuelve a responder si la misma chica escribe de nuevo
 @start_router.message(F.text.lower().in_({"hola susi", "Hola Susi", "HOLA SUSI", "hola", "buenas", "hey", "holi", "ola", "holis", "Holis", "Holi", "Ola", "Hey", "Buenas", "Hola", "Holaa", "Holaaa", "holaa", "holaaa"}))
 async def reiniciar_conversacion(message: Message, state: FSMContext):
@@ -236,7 +257,8 @@ async def reiniciar_conversacion(message: Message, state: FSMContext):
         video = FSInputFile(VIDEO_URL+"Como-descargar-SUGO.mp4")
         await message.bot.send_video(
             message.chat.id,
-            video=video,
+            video=video, 
+            request_timeout=120,
             caption="Ahora debes descargar la app de SUGO para continuar tu proceso.\n\n"
                     "📲 Ingresa al siguiente enlace:\n"
                     "📄 Copias el Codigo de Invitación y cuando estes dentro lo pegas donde te indica.\n"
@@ -260,7 +282,7 @@ async def reiniciar_conversacion(message: Message, state: FSMContext):
     )
     await state.set_state(RegistroStates.nombre)"""
 
-#############-------------- LÍDER ACEPTA AGENCIA --------------#############
+#############-------------- LÍDER ACEPTA AGENCIA --------------✅#############
 @start_router.message(Command("aceptar_lider_sugo"))
 async def aceptar_lider_sugo(message: Message):
     # Solo permitir si el mensaje viene del grupo
@@ -294,7 +316,7 @@ async def aceptar_lider_sugo(message: Message):
                 "Proceso completado."
             )
         elif validador_estado.get("message")=="Asociada y en espera de aprobacion de agencia" and validador_estado.get("accepted_by_leader")==False:                  
-            respuesta = await update_streamer_app_field(message.bot, app_user_id, {"app_name":"Sugo","accepted_by_leader":True})
+            respuesta = await update_streamer_app_field(message.bot, app_user_id, {"app_name":"Sugo","accepted_by_leader":True, "status": "accept_jefe"})
             # print("respuesta error", respuesta.get("error"))
             # Avisar a la chica
             await message.bot.send_message(
@@ -325,7 +347,7 @@ async def aceptar_lider_sugo(message: Message):
             f"💬 {e}"
         )
         
-#############-------------- LÍDER ACEPTA EN SUGO --------------#############
+#############-------------- LÍDER ACEPTA EN SUGO --------------✅#############
 @start_router.message(Command("aceptar_sugo"))
 async def aceptar_sugo(message: Message):
     if message.chat.id != GROUP_ID:
@@ -359,7 +381,7 @@ async def aceptar_sugo(message: Message):
             )
 
         elif validador_estado.get("message")=="Asociada y en espera de aprobacion de agencia" and validador_estado.get("accepted_by_sugo")==False and validador_estado.get("inside_agency")==False:                  
-            respuesta = await update_streamer_app_field(message.bot, app_user_id, {"app_name":"Sugo","accepted_by_sugo":True,"inside_agency":True})
+            respuesta = await update_streamer_app_field(message.bot, app_user_id, {"app_name":"Sugo","accepted_by_sugo":True,"inside_agency":True, "status": "accept_app"})
             # print("respuesta error", respuesta.get("error"))
             # Avisar a la chica
             await message.bot.send_message(
@@ -390,10 +412,78 @@ async def aceptar_sugo(message: Message):
             f"💬 {e}"
         )
 
+#############-------------- PRESENTACIÓN DE SUSI EN SUGO --------------#############
+@start_router.message(Command("saludo_sugo"))
+async def saludo_sugo(message: Message):
+    # Verificar que el comando venga del grupo Gestión
+    if message.chat.id != GROUP_ID:
+        return
+    # Verificar que venga del tema SUGO
+    if (not message.is_topic_message or message.message_thread_id != TOPIC_SUGO):
+        await message.answer(
+            "💎 Este comando solo puede ejecutarse desde el tema SUGO de Gestión."
+        )
+        return
+    # Mensaje de presentación
+    saludo = (
+        "🩵 ¡Hola, señoritas de The Crazy! 💎\n\n"
+        "¡Qué alegría poder saludarlas! ✨\n\n"
+        "Permítanme presentarme, mi nombre es Susi y soy la "
+        "asistente virtual de The Crazy Agency. 🤖🩵\n\n"
+        "Muy pronto estaré disponible para acompañarlas "
+        "con información importante sobre SUGO, capacitaciones, "
+        "novedades y herramientas que estamos preparando "
+        "especialmente para ustedes.\n\n"
+        "💰 Por ahora, mi primera misión será mantenerlas "
+        "informadas sobre los días de retiro, horarios y "
+        "cualquier cambio importante que deban conocer.\n\n"
+        "📢 También estaré compartiendo los comunicados "
+        "oficiales de nuestra agencia.\n\n"
+        "🚀 Estamos trabajando para que dentro de poco "
+        "puedan contar con muchas más funciones.\n\n"
+        "Gracias por permitirme formar parte de esta hermosa familia. 💎\n\n"
+        "Con mucho cariño,\n"
+        "Susi 🩵\n"
+        "🤖 Asistente de The Crazy Agency"
+    )
+    try:
+        # Enviar saludo al grupo SUGO - 9931
+        await message.bot.send_message(
+            chat_id=GROUP_ID_ADMIN,
+            message_thread_id=TOPIC_ADMIN_INFO,
+            text=saludo
+        )
+        # Confirmar en el grupo Gestión
+        await message.answer(
+            "✅ ¡Presentación enviada correctamente!\n\n"
+            "🩵 Susi ya se presentó en SUGO - 9931.\n"
+            "📢 Tema: Información."
+        )
 
+    except Exception as e:
+        await message.answer(
+            "❌ No pude enviar mi presentación al grupo.\n\n"
+            f"Error: {e}"
+        )
+
+#############-------------- FUNCION PARA DETECTAR TOPIC ID DE TELEGRAM --------------✅#############
 # @start_router.message(Command("get_topic_id"))
 # async def get_topic_id(message: Message):
-#     if message.is_topic_message:
-#         await message.answer(f"Topic ID: {message.message_thread_id}")
-#     else:
-#         await message.answer("Este comando debe ejecutarse dentro del tema SUGO.")
+#     await message.answer(f"Topic ID: {message.message_thread_id}")
+
+# @start_router.message(Command("id"))
+# async def obtener_id(message: Message):
+#     await message.answer(
+#         f"🆔 Chat ID: {message.chat.id}\n"
+#         f"📌 Topic ID: {message.message_thread_id}\n"
+#         f"🏷 Grupo: {message.chat.title}"
+#     )
+    
+# @start_router.message(Command("topicid"))
+# async def obtener_topic_id(message: Message):
+#     await message.answer(
+#         f"📢 INFORMACIÓN DEL TEMA\n\n"
+#         f"🏷 Grupo: {message.chat.title}\n"
+#         f"🆔 Chat ID: {message.chat.id}\n"
+#         f"📌 Topic ID: {message.message_thread_id}"
+#     )

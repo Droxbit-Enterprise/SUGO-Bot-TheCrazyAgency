@@ -13,3 +13,7 @@ BOT_NAME = os.getenv("BOT_NAME")
 ORIGIN_BOT = os.getenv("ORIGIN_BOT")
 IMG_URL = "/home/webuser/apps/sugo-bot/media/img/"
 VIDEO_URL = "/home/webuser/apps/sugo-bot/media/videos/"
+
+GROUP_ID_ADMIN = int(os.getenv("GROUP_ID_ADMIN"))
+TOPIC_ADMIN_INFO = int(os.getenv("TOPIC_ADMIN_INFO"))
+TOPIC_ADMIN_RETIRO = int(os.getenv("TOPIC_ADMIN_RETIRO"))
